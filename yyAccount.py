@@ -36,7 +36,6 @@ class yyAccount:
             'sec-fetch-site': 'same-site',
             'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/139.0.0.0 Safari/537.36',
             'apptype': '1',
-            #'authorization': 'eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJqdGkiOiJmZmNjZjE2ZGRiNDU0OWExYmRhYjQ5ZmQ1MTk3ZWI5NCIsIm5hbWVpZCI6IjI5MzU0ODQiLCJJZCI6IjI5MzU0ODQiLCJ1bmlxdWVfbmFtZSI6IllQMDAwMjkzNTQ4NCIsIk5hbWUiOiJZUDAwMDI5MzU0ODQiLCJ2ZXJzaW9uIjoidjhBIiwibmJmIjoxNzU1OTE4MDU4LCJleHAiOjE3NTU5MTk4NTgsImlzcyI6InlvdXBpbjg5OC5jb20iLCJkZXZpY2VJZCI6IjU1MTU2ZjVjLTAyZjctNDNkNy1hYzM3LTQyNmNlMmMxNWUyOCIsImF1ZCI6InVzZXIifQ.WUUC8ie2GmJMbfSZ-g-ACTqNj7yCmZPOAJdkbKNdBgc',
             'authorization': token,
             'b3': 'bdf6f3610caa48b08c5ac4202d9d2aa6-0c982e6196c910f8-1',
             'deviceid': '55156f5c-02f7-43d7-ac37-426ce2c15e28',
