@@ -36,3 +36,6 @@
   > - conda create -n Task
   > - pip install -r requirements.txt
   > - 使用uvicorn运行main_yy.txt或fast_yy到对应服务器端口
+
+### 碎碎念
+> - 悠悠有品的网站反爬机制是一点没做啊XD。
