@@ -7,6 +7,6 @@
 史山项目，能跑是唯一的优点
 
 项目运行
-1. npm install
-2. npm install.
+1.npm install
+2. npm install .
 3. npm start
