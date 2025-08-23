@@ -1,0 +1,2 @@
+# YouYou_Buff_Auto_Task
+用于获取YouYou或Buff平台的饰品数据的项目，设置Token与任务间隔后，将信息写入数据库。
