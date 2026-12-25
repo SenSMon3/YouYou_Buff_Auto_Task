@@ -1,66 +1,64 @@
 # YouYou_Buff_Auto_Task
 
-以前写来盯饰品报价的。把想看的模板、图案编号和磨损上限填好，隔一会儿查一次。碰到符合条件的报价，可以发封邮件给自己。
+A local price watcher for YouYou listings. Pick an item template, pattern number and maximum wear. The worker checks the listings on a timer and can email you when it finds a match.
 
-「史山项目，能跑是唯一的优点。」这话先留着。想先试试页面的话，不用填账号。
+![Local settings with the polling interval set to 17 minutes](docs/settings.png)
 
-![本地设置页，把检查间隔改成 17 分钟](docs/settings.png)
+## Open the settings page
 
-## 先开页面
+From the repository root, start the API with Python 3.10 or newer.
 
-用 Python 3.10 以上，在项目根目录运行下面两条命令。
-
-```sh
+~~~sh
 python -m pip install -r requirements.txt
 python yy_fast.py
-```
+~~~
 
-再开一个终端，从项目根目录进入前端目录。这里需要 Node.js 和 npm。
+Open a second terminal in the repository root. You'll need Node.js and npm for the React app.
 
-```sh
+~~~sh
 cd youyou_react
 npm ci
 npm start
-```
+~~~
 
-打开 [localhost:3000](http://localhost:3000)。在「商品模板」里加一条，回到「检查间隔」改个分钟数，刷新以后还在。默认每 10 分钟查一次，只有启动后台任务才会开始查。
+At [localhost:3000](http://localhost:3000), add an item under **商品模板** or change the interval under **检查间隔**. Refresh to check that the new value was saved. The default interval is 10 minutes.
 
-接口在本机 8001 端口，也可以看[接口文档](http://127.0.0.1:8001/docs)。本地用就行，别把这个端口对外开放。
+The [local API](http://127.0.0.1:8001/docs) and settings page work without a marketplace login. Keep port 8001 private. Polling starts when you run the worker.
 
-## 开始查报价
+## Start the worker
 
-把 `YY_TOKEN` 设到运行后台的环境里。用 [PowerShell 7.1 以上](https://learn.microsoft.com/powershell/module/microsoft.powershell.utility/read-host#-maskinput)可以这样输入，不用把值写进命令历史。
+Set `YY_TOKEN` in the worker's environment. In [PowerShell 7.1 or newer](https://learn.microsoft.com/powershell/module/microsoft.powershell.utility/read-host#-maskinput), you can enter it at a masked prompt.
 
-```powershell
+~~~powershell
 $env:YY_TOKEN = Read-Host 'YY_TOKEN' -MaskInput
 python yy_task.py
-```
+~~~
 
-如果还没开接口，直接运行 `python main_yy.py` 就能把接口和任务一起启动。已经开了 `yy_fast.py` 就只需要 `yy_task.py`。改了环境变量要重启对应进程。
+If the API is already running, start only `yy_task.py`. Otherwise, `python main_yy.py` starts the API and worker together.
 
-网页上显示「已设置」只说明接口进程读到了配置。实际登录由后台任务检查。两个终端各有自己的环境变量，分开启动时要留意这一点。
+Each process reads its own environment. Restart the affected process after changing settings. The UI can tell whether the API sees a token. The worker checks whether the marketplace accepts it.
 
-## 其他设置
+## Storage and email
 
-| 环境变量 | 什么时候填 |
+| Variable | Purpose |
 | --- | --- |
-| `YY_DATABASE_URL` | 默认存在项目目录下的 `youyou.sqlite3`。要接回原来的 MySQL，给接口和任务设置同一个 SQLAlchemy 连接地址，驱动用 `mysql+pymysql`。 |
-| `YY_SMTP_HOST`、`YY_SMTP_PORT` | 要收邮件才需要。用 SMTP over SSL，端口默认 465。 |
-| `YY_SMTP_USER`、`YY_SMTP_PASSWORD` | 发件邮箱和它的 SMTP 授权码。 |
-| `YY_MAIL_TO` | 收件邮箱。 |
-| `BUFF_COOKIE` | 只给旧的 `main.py` 用，跟上面的悠悠任务无关。 |
+| `YY_DATABASE_URL` | Defaults to `youyou.sqlite3` in the project directory. For MySQL, give the API and worker the same SQLAlchemy URL using `mysql+pymysql`. |
+| `YY_SMTP_HOST`, `YY_SMTP_PORT` | Outgoing SMTP server over SSL. The default port is 465. |
+| `YY_SMTP_USER`, `YY_SMTP_PASSWORD` | Sender account and mail app password. |
+| `YY_MAIL_TO` | Recipient address. |
+| `BUFF_COOKIE` | Used only by the older BUFF script, `main.py`. |
 
-不配邮件就只在终端看结果。没找到符合条件的报价，不发空邮件。登录检查失败时，如果配了邮件，会收到一封提醒。
+Leave email settings empty for terminal output only. With email configured, a matching listing or failed login check triggers a message. Empty results don't.
 
-程序直接读环境变量，不会自动加载 `.env`。旧数据库里的登录字段还在，新版不再读它。旧的 `cookie.txt` 也不用了。以前放到代码里的登录信息如果还有效，记得先到对应服务换掉。
+The app reads process environment variables directly. It doesn't load `.env`, `cookie.txt` or credentials from the old database fields. Revoke any credentials previously committed to a repository.
 
-## 本地测试
+## Tests
 
-```sh
+~~~sh
 python -m unittest -v test
 cd youyou_react
 npm test -- --watchAll=false
 npm run build
-```
+~~~
 
-测试用临时 SQLite，登录和邮件都用模拟数据。实际能不能查到，取决于平台接口和你自己的登录状态。
+The backend tests use temporary SQLite storage and stub out login and email. They run without a live marketplace account.
