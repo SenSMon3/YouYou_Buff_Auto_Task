@@ -1,20 +1,12 @@
-import logo from './logo.svg';
 import './App.css';
 import {Link, Route, BrowserRouter as Router, Routes} from "react-router-dom";
-import {Button, ConfigProvider, Flex, Layout, Menu, theme} from "antd";
-import {useState} from "react";
+import {ConfigProvider, Layout, Menu} from "antd";
 import Sider from "antd/es/layout/Sider";
 import {Content} from "antd/es/layout/layout";
 import Config from "./page/Config";
 import GoodsModel from "./page/GoodsModel";
 
-const {Header} = Layout;
-
 function App() {
-    const [collapsed, setCollapsed] = useState(false);
-    // const {
-    //     token: { colorBgContainer, borderRadiusLG },
-    // } = theme.useToken();
     return (
           <ConfigProvider
             theme={{
@@ -28,7 +20,7 @@ function App() {
           >
               <Router>
                   <Layout style={{ height: '100vh' }}>
-                      <Sider trigger={null} collapsible collapsed={collapsed} >
+                      <Sider width={148}>
                           <div className="demo-logo-vertical" />
                           <Menu
                               theme="dark"
@@ -36,10 +28,10 @@ function App() {
                               defaultSelectedKeys={['1']}
                           >
                               <Menu.Item key="1" icon={<span className="ant - icon - home" />}>
-                                  <Link to="/">配置信息</Link>
+                                  <Link to="/">检查间隔</Link>
                               </Menu.Item>
                               <Menu.Item key="2" icon={<span className="ant - icon - info - circle" />}>
-                                  <Link to="/about">商品模版</Link>
+                                  <Link to="/about">商品模板</Link>
                               </Menu.Item>
                           </Menu>
                       </Sider>

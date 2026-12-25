@@ -1,23 +1,25 @@
-# 示例用法
-from datetime import datetime, timedelta
-import pandas as pd
-from pydantic import BaseModel
-from sqlalchemy import Column, Integer, String, VARCHAR, Float, TEXT
+from pydantic import BaseModel, ConfigDict, Field
+from sqlalchemy import Column, Integer, VARCHAR, Float, TEXT
+from sqlalchemy.orm import deferred
 
 from sql_tool.SQLAlchemyDBManager import SQLAlchemyDBManager
-# 创建数据库管理器实例
-db_manager = SQLAlchemyDBManager('mysql+pymysql://root:root@localhost:3306/youyou')
+from youyou_config import database_url
+
+db_manager = SQLAlchemyDBManager(database_url())
 
 
 class baseInfo(db_manager.Base):
-    __tablename__ = 'baseInfo'
-    id = Column(Integer,primary_key=True)
-    token =Column(TEXT,nullable=False)
+    __tablename__ = "baseInfo"
+    id = Column(Integer, primary_key=True)
+    # Old databases require a non-null column. Never fetch the legacy value.
+    token = deferred(Column(TEXT, nullable=False, default=""))
     taskTime = Column(Integer)
 
+
 class UserModel(BaseModel):
-    token: str
-    taskTime: int
+    model_config = ConfigDict(extra="forbid")
+    taskTime: int = Field(strict=True, ge=1)
+
 
 class siteGoods(db_manager.Base):
     __tablename__ = 'siteGoods'
@@ -41,18 +43,28 @@ class SiteGoodsModel(BaseModel):
     abrade: float
     remark: str | None = None
 
-# 创建表
-db_manager.create_table(baseInfo)
-db_manager.create_table(siteGoods)
 
-def addBaseInfo(token,taskTime):
-    db_manager.add_record(baseInfo,token=token,taskTime=taskTime)
+def init_tables():
+    db_manager.create_table(baseInfo)
+    db_manager.create_table(siteGoods)
+
 
 def getBaseInfo():
-    data = db_manager.get_record(baseInfo)
-    return data
-def updateBaseInfo(id,token,taskTime):
-    db_manager.update_record(baseInfo,{'id':id},token=token,taskTime=taskTime)
+    return db_manager.get_record(baseInfo)
+
+
+def interval_minutes():
+    row = getBaseInfo()
+    return row.taskTime if row and row.taskTime and row.taskTime > 0 else 10
+
+
+def save_interval(minutes):
+    row = getBaseInfo()
+    if row is None:
+        db_manager.add_record(baseInfo, taskTime=minutes)
+    else:
+        db_manager.update_record(baseInfo, {"id": row.id}, taskTime=minutes)
+
 
 def deleteBaseInfo(id):
     db_manager.delete_record(baseInfo,id=id)
@@ -71,16 +83,3 @@ def updateSiteGoods(id,gameId,listSortType,listType,paintSeed,sortType,templateI
 
 def deleteSiteGoods(id):
     db_manager.delete_record(siteGoods,id=id)
-
-if __name__ == '__main__':
-    print("")
-    # addBaseInfo("2131",10)
-    # updateBaseInfo(id=1,token=111,taskTime=20)
-    # deleteBaseInfo(id=3)
-    # baseInfo = getBaseInfo()
-    # if baseInfo:
-    #    print(baseInfo.token)
-    # addSiteGoods(gameId=111,listSortType=111,listType=222,paintSeed=31321,sortType=32131,templateId=313,abrade=321,remark='fdafafadfas')
-    # updateSiteGoods(id=1,gameId=2222,listSortType=111,listType=222,paintSeed=31321,sortType=32131,templateId=313,abrade=321,remark='fdafafadfas')
-    # deleteSiteGoods(id=1)
-    # print(len(getSiteGoods()))

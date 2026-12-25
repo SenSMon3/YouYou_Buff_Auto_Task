@@ -1,25 +1,39 @@
-import threading
+"""Start the API and the worker together. Each can also run on its own."""
+from pathlib import Path
 import subprocess
+import sys
+import time
 
-# 定义要运行的Python文件列表
-scripts = ['yy_task.py','yy_fast.py']
+from youyou_config import ConfigError, mail_settings, yy_token
 
-def run_script(script):
+
+def main():
     try:
-        result = subprocess.run(['python', script], capture_output=True, text=True, check=True)
-        print(f"脚本 {script} 执行成功，输出信息：")
-        print(result.stdout)
-    except subprocess.CalledProcessError as e:
-        print(f"脚本 {script} 执行失败，错误信息：")
-        print(e.stderr)
+        yy_token()
+        mail_settings()
+    except ConfigError as exc:
+        raise SystemExit(str(exc)) from None
 
-# 创建线程列表
-threads = []
-for script in scripts:
-    thread = threading.Thread(target=run_script, args=(script,))
-    threads.append(thread)
-    thread.start()
+    from sql_tool.data_operation import init_tables
 
-# 等待所有线程执行完毕
-for thread in threads:
-    thread.join()
+    # Create the tables before starting either process on a fresh database.
+    init_tables()
+    children = []
+    try:
+        for name in ("yy_fast.py", "yy_task.py"):
+            script = Path(__file__).resolve().with_name(name)
+            children.append(subprocess.Popen([sys.executable, str(script)]))
+        while all(process.poll() is None for process in children):
+            time.sleep(0.5)
+        return next((p.returncode for p in children if p.returncode is not None), 1)
+    except KeyboardInterrupt:
+        return 130
+    finally:
+        for process in children:
+            if process.poll() is None:
+                process.terminate()
+            process.wait()
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

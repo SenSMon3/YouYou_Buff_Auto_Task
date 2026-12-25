@@ -4,15 +4,13 @@ from dataclasses import dataclass, asdict
 import json
 import time
 from datetime import datetime
+from youyou_config import ConfigError, buff_cookie
 
 import requests
 import random
 import copy
 
-from fastapi import FastAPI ,Request
-from fastapi.responses import HTMLResponse
-
-from fastapi.templating import Jinja2Templates
+from fastapi import FastAPI
 
 app = FastAPI()
 
@@ -41,44 +39,6 @@ async def write_goods(item:ItemGoods):
 async def delete_goods(id:str):
     deleteSearchGoodsIds(id)
     return "成功"
-
-
-@app.post("/write/cookie")
-async def write_cookie(cookie_:str):
-    writeCookie(cookie_)
-    return "成功"
-
-
-@app.get("/read/cookie")
-async def read_cookie():
-    return readCookie()
-
-
-
-
-
-
-def writeCookie(cookie_:str):
-    """
-    写入cookie到本地
-    :param cookie_:
-    :return:
-    """
-    file = open("cookie.txt", "w")  # 打开文件，以写入模式
-    file.write(cookie_)  # 写入内容
-    file.close()  # 关闭文件
-
-def readCookie()->str:
-    """
-    读cookie
-    :return:
-    """
-    file = open("cookie.txt", "r", encoding='utf-8')  # 打开文件，以写入模式
-    text = file.read()
-    return text
-
-
-
 
 
 def writeSearchGoodsIds(itemGoods:ItemGoods):
@@ -346,7 +306,7 @@ class BuffAccount:
 
 
 def runTask():
-    buff_account = BuffAccount(buffcookie=readCookie())
+    buff_account = BuffAccount(buffcookie=buff_cookie())
     strGoodsIds = readGoodsIds()
     if strGoodsIds != '':
         items = json.loads(strGoodsIds)
@@ -370,56 +330,9 @@ def scheduled_task():
             # 休眠1分钟，降低CPU使用率
             time.sleep(60)
 
-# 创建一个线程来运行调度任务
-# scheduler_thread = threading.Thread(target=scheduled_task)
-# scheduler_thread.start()
 
-
-
-
-
-
-
-
-if __name__ == '__main__':
-    print("aa")
-
-    runTask()
-
-
-    # print(current_time_milliseconds)
-
-    # 将当前时间转换为时间戳
-    # timestamp = now.timestamp()
-    #
-    # dt_object = datetime.fromtimestamp(int(timestamp))
-    # print(dt_object.timestamp())
-    #
-    # getBuffData2()
-    # cookie = '__root_domain_v=.163.com; _qddaz=QD.117517051952619; wyy_uid=183e3e37-560f-4a26-a451-33c179da28bf; locale=zh_CN; nts_mail_user=znxitec@163.com:-1:1; NTES_P_UTID=SflZOov9vhd5ShOmIlzf8aOzdMBW4O3j|1722305664; P_INFO=m13545383736@163.com|1722494276|0|unireg|00&99|null&null&null#hub&420100#10#0#0|135736&1||13545383736@163.com; NTES_CMT_USER_INFO=1199150768%7C%E6%9C%89%E6%80%81%E5%BA%A6%E7%BD%91%E5%8F%8B17upqM%7Chttp%3A%2F%2Fcms-bucket.nosdn.127.net%2F2018%2F08%2F13%2F078ea9f65d954410b62a52ac773875a1.jpeg%7Cfalse%7CbTEzNTQ1MzgzNzM2QDE2My5jb20%3D; Device-Id=VfSHlijBdJioa21Ljzjg; Locale-Supported=zh-Hans; game=csgo; remember_me=U1079398009|nSwY8onRYrcty6ZXzso5bo8xzk1YqB84; session=1-oigMHiFAYeH5hoBrre4FpF2UIYhTrGxBA1c37LE2OUOE2023280929; csrf_token=IjYxMzkwMGFlY2E3NjAxMzM0ZWI1MzQ1NzIzODkyZjNmNzUyNDc4YmYi.Z0qCEg.QLANhSFM7TdPXWqUXpdopoTAQGk'
-    # writeCookie(cookie)
-    # print(readCookie())
-
-    # writeSearchGoodsIds(ItemGoods(id='111',name="商品2333"))
-    # writeSearchGoodsIds(ItemGoods(id='35898',name="商品"))
-    # writeSearchGoodsIds(ItemGoods(id='3543898',name="商品432"))
-    # # deleteSearchGoodsIds('111')
-    # print(readGoodsIds())
-
-
-
-
-
-    # buff_account = BuffAccount(buffcookie=cookie)
-    # data = buff_account.get_sell_order('39202')
-    # # items = data['items']
-    # # for item in items:
-    # #     print(f"{item['price']}")
-    # # time.sleep(5)
-    #
-    # data = buff_account.get_sell_order('35898')
-    #
-    # items = data['items']
-    #
-    # for item in items:
-    #     print(f"{item['price']}   {item['asset_info']['paintwear']}")
+if __name__ == "__main__":
+    try:
+        runTask()
+    except ConfigError as exc:
+        raise SystemExit(str(exc)) from None

@@ -1,106 +1,66 @@
-import copy
+"""Run the existing item checks with credentials supplied by the local process."""
 import random
-import threading
-
-import json
+import smtplib
 import time
-from EmailOP import EmailOP
-from sql_tool.data_operation import getBaseInfo, getSiteGoods
+
+from EmailOP import send_mail
+from sql_tool.data_operation import getSiteGoods, init_tables, interval_minutes
+from youyou_config import ConfigError, mail_settings, yy_token
 from yyAccount import yyAccount
 
-sendEmail ="1749966395@qq.com"
-# sendEmail ="360342388@qq.com"
 
-def get_base_info():
-    return getBaseInfo()
+def notify(settings, subject, text):
+    if settings is None:
+        return
+    try:
+        send_mail(settings, subject, text)
+    except (OSError, smtplib.SMTPException, ValueError):
+        # Server responses sometimes include addresses and login details.
+        print("邮件没发出去，请检查 SMTP 设置。")
 
-def get_site_goods():
-    return getSiteGoods()
 
 def runTask():
+    token = yy_token()
+    mail = mail_settings()
+    account = yyAccount(token=token)
+    if not account.isTokenOk():
+        status = "这次没能确认登录状态，请检查网络和 YY_TOKEN。"
+        print(status)
+        notify(mail, "悠悠有品登录检查失败", status)
+        return 0
 
-    baseInfo = get_base_info()
-    if not baseInfo:
-       return
-    buff_account = yyAccount(token=baseInfo.token)
+    matches = []
+    for row in getSiteGoods():
+        item = vars(row)
+        for seed in item["paintSeed"].split("&"):
+            time.sleep(random.randint(5, 10))
+            for offer in account.get_sell_order(item, seed) or []:
+                if float(offer["abrade"]) < item["abrade"]:
+                    label = item.get("remark") or item["templateId"]
+                    matches.append(f"{label} - 售卖价格: {offer['price']}")
 
-    if buff_account.isTokenOk():
-
-        items = get_site_goods()
-        sendDatas =[]
-        for item in items:
-            item =item.__dict__
-            paintSeed = item['paintSeed']
-
-            listPaintSeed= paintSeed.split("&")
-            if len(listPaintSeed)>0:
-                for i in range(len(listPaintSeed)):
-                    random_int = random.randint(5, 10)
-                    time.sleep(random_int)  # 延时5s
-
-                    paintSeed = listPaintSeed[i]
-                    goodsItems = buff_account.get_sell_order(item,paintSeed)
-                    if goodsItems is None:
-                        continue
-                    for findItem in goodsItems:
-                        abrade = findItem['abrade']
-                        price = findItem['price']
-                        if float(abrade) < item['abrade']:
-                            # 发送邮件
-                            deepcopyItem = copy.deepcopy(item)
-                            deepcopyItem['sellPrice']=price
-                            sendDatas.append(deepcopyItem)
+    print(f"这次找到 {len(matches)} 条符合条件的报价。")
+    if matches:
+        notify(mail, "悠悠有品报价", "\n".join(matches))
+    return len(matches)
 
 
-            # goodsItems = buff_account.get_sell_order(item,paintSeed)
-            # if goodsItems is None:
-            #     continue
-            # for findItem in goodsItems:
-            #     abrade = findItem['abrade']
-            #     if float(abrade) < item['abrade']:
-            #         # 发送邮件
-            #         sendDatas.append(item)
-        if len(sendDatas)>=0:
-            # 发送一封邮件
-            sendDatasStr = "悠悠有品的模版数据:'\n'"
-            for item in sendDatas:
-                sendDatasStr += item['remark']+"- 售卖价格:"+item['sellPrice']+'\n'
-            email = EmailOP(host="smtp.qq.com", port=465, user="360342388@qq.com", password="pdyspetztguccbda")
-            email.send(From="360342388@qq.com", To=sendEmail, Subject="悠悠有品数据推送", Context=sendDatasStr, to_addrs=sendEmail)
-
-    else:
-        email = EmailOP(host="smtp.qq.com", port=465, user="360342388@qq.com", password="pdyspetztguccbda")
-        email.send(From="360342388@qq.com", To=sendEmail, Subject="悠悠有品数据推送", Context="悠悠token过期，请重新设置", to_addrs=sendEmail)
-
-
-
-# 定义定时任务的线程
 def scheduled_task():
-
     while True:
         runTask()
-
-        taskTime = 10
-        baseInfo = get_base_info()
-        if baseInfo:
-            taskTime = baseInfo.taskTime
-
-        time.sleep(taskTime*60)  # 等待5分钟
+        time.sleep(interval_minutes() * 60)
 
 
-def initData():
-    # 创建一个线程来运行调度任务
-    scheduler_thread = threading.Thread(target=scheduled_task)
-    scheduler_thread.start()
+def main():
+    # Validate first, before opening a database or contacting a service.
+    try:
+        yy_token()
+        mail_settings()
+    except ConfigError as exc:
+        raise SystemExit(str(exc)) from None
+    init_tables()
+    scheduled_task()
 
 
-
-
-if __name__ == '__main__':
-    print("aa")
-    initData()
-    # runTask()
-
-
-
-
+if __name__ == "__main__":
+    main()

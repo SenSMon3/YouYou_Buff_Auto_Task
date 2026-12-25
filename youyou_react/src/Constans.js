@@ -1,3 +1,1 @@
-
-export const baseUrl="http://localhost:8001"
-//export const baseUrl="http://111.229.157.105:666"
+export const baseUrl = "http://127.0.0.1:8001";

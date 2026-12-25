@@ -13,14 +13,11 @@ function GoodsModel(){
     const delectData = async (item) => {
         setIsLoading(true);
         try {
-            // const postData = {
-            //     paintSeed:item.paintSeed,
-            //     templateId:item.templateId,
-            // };
             const id=item.id
-            const response = await axios.post(baseUrl+'/delete/site/goods',id);
+            await axios.post(baseUrl+'/delete/site/goods',id);
             setIsModalOpen(false);
-        } catch (error) {
+        } catch {
+            message.error('操作失败，请检查本地服务。');
         } finally {
             setIsLoading(false);
         }
@@ -75,9 +72,8 @@ function GoodsModel(){
             render: (_, record) => (
                 <Space size="middle">
                     <Popconfirm
-                        title="确定删除此模版？"
+                        title="确定删除此模板？"
                         onConfirm={event => {
-                            console.log(record)
                             delectData(record).then(r =>
                                 fetchData()
                             )
@@ -98,10 +94,11 @@ function GoodsModel(){
     const postData = async (datas) => {
         setIsLoading(true);
         try {
-            const response = await axios.post(baseUrl+'/add/site/goods',datas);
+            await axios.post(baseUrl+'/add/site/goods',datas);
             setIsModalOpen(false);
             fetchData();
-        } catch (error) {
+        } catch {
+            message.error('操作失败，请检查本地服务。');
         } finally {
             setIsLoading(false);
         }
@@ -110,7 +107,6 @@ function GoodsModel(){
 
     const onFinish = (values: any) => {
         postData(values).then(r =>"" )
-        console.log('Received values of form: ', values.gameId);
     };
 
 
@@ -121,11 +117,8 @@ function GoodsModel(){
             const response = await axios.get(baseUrl+'/get/site/goods');
             const data= response.data.data
             setDataSource(data)
-            console.log(data)
-        } catch (error) {
-            console.error('请求出错:', error);
-        } finally {
-
+        } catch {
+            message.error('没能读取商品列表。');
         }
     };
 
@@ -220,7 +213,7 @@ function GoodsModel(){
             </Modal>
 
             <Flex justify={'center'}>
-                <h1 style={{fontSize: '28px'}}>商品模版</h1>
+                <h1 style={{fontSize: '28px'}}>商品模板</h1>
             </Flex>
 
             <Flex>
@@ -229,7 +222,7 @@ function GoodsModel(){
                 }}>新增</Button>
             </Flex>
 
-            <Table style={{marginTop:'20px'}} dataSource={dataSource} columns={columns}  scroll={{ y: 500 }}
+            <Table rowKey="id" style={{marginTop:'20px'}} dataSource={dataSource} columns={columns}  scroll={{ y: 500 }}
                    >
 
             </Table>

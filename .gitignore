@@ -17,3 +17,11 @@ logs/
 *.seed
 *.DS_Store
 Thumbs.db
+.env.*
+!.env.example
+cookie.txt
+goodsIds.txt
+*.sqlite3*
+*.sqlite*
+youyou_react/build.zip
+.venv/
